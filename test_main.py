@@ -37,6 +37,24 @@ class EntryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     main.validate_entry(bad)
 
+    def test_shape_problems_are_named(self):
+        # The refactored validator reports the fault, not just failure.
+        with self.assertRaisesRegex(ValueError, "double spaces"):
+            main.validate_entry(main.ENTRY.replace("Warm the", "Warm  the"))
+        with self.assertRaisesRegex(ValueError, "leaves out"):
+            main.validate_entry(main.ENTRY.replace("chili oil", "sesame seeds"))
+
+    def test_output_path_honours_override(self):
+        old = os.environ.get("MAKEFUN_OUTPUT_DIR")
+        os.environ["MAKEFUN_OUTPUT_DIR"] = "/tmp/ramen-out"
+        try:
+            self.assertEqual(main.output_path(), "/tmp/ramen-out/entry.txt")
+        finally:
+            if old is None:
+                del os.environ["MAKEFUN_OUTPUT_DIR"]
+            else:
+                os.environ["MAKEFUN_OUTPUT_DIR"] = old
+
     def test_write_and_readback_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "nested", "entry.txt")
